@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"slices"
 	"strings"
 	"time"
@@ -12,6 +13,15 @@ import (
 	"github.com/gallerygo/backend/internal/config"
 	"google.golang.org/genai"
 )
+
+var fallbackFlashModels = []string{
+	"gemini-3.5-flash",
+	"gemini-3.5-flash-lite",
+	"gemini-3-flash-preview",
+	"gemini-3.1-flash-lite",
+	"gemini-3.1-flash-lite-preview",
+	"gemini-3.8-flash",
+}
 
 var ErrNotConfigured = errors.New("gemini API key is not configured")
 
@@ -95,7 +105,8 @@ func NewClient(ctx context.Context, cfg config.GeminiConfig) (*Client, error) {
 	}
 
 	sdk, err := genai.NewClient(ctx, &genai.ClientConfig{
-		APIKey: cfg.APIKey,
+		APIKey:      cfg.APIKey,
+		HTTPOptions: genai.HTTPOptions{APIVersion: "v1beta"},
 	})
 	if err != nil {
 		return nil, fmt.Errorf("initialize google genai client: %w", err)
@@ -209,7 +220,7 @@ func (c *Client) AnalyzePhoto(ctx context.Context, imageBytes []byte, mimeType, 
 	}
 
 	start := time.Now()
-	resp, err := c.sdk.Models.GenerateContent(reqCtx, c.cfg.VisionModel, contents, &genai.GenerateContentConfig{
+	resp, usedModel, err := c.generateContentWithFallback(reqCtx, c.cfg.VisionModel, contents, &genai.GenerateContentConfig{
 		SystemInstruction: genai.NewContentFromText(systemPrompt, genai.RoleUser),
 		ResponseMIMEType:  "application/json",
 		ResponseSchema:    schema,
@@ -230,7 +241,7 @@ func (c *Client) AnalyzePhoto(ctx context.Context, imageBytes []byte, mimeType, 
 	}
 
 	normalizeAnalysis(&result)
-	usage := extractUsage(c.cfg.VisionModel, resp, latencyMs)
+	usage := extractUsage(usedModel, resp, latencyMs)
 	return &result, usage, nil
 }
 
@@ -319,17 +330,20 @@ func (c *Client) RunAssistantTurn(
 	result := &AssistantTurnResult{
 		ToolTraces: make([]ToolCallTrace, 0),
 	}
-	totalUsage := &UsageMetrics{Model: c.cfg.AssistantModel}
+	activeModel := c.cfg.AssistantModel
+	totalUsage := &UsageMetrics{Model: activeModel}
 	start := time.Now()
 
 	const maxToolHops = 5
 	for hop := 0; hop < maxToolHops; hop++ {
-		resp, err := c.sdk.Models.GenerateContent(reqCtx, c.cfg.AssistantModel, contents, cfg)
+		resp, usedModel, err := c.generateContentWithFallback(reqCtx, activeModel, contents, cfg)
 		if err != nil {
 			return nil, nil, err
 		}
+		activeModel = usedModel
+		totalUsage.Model = usedModel
 
-		hopUsage := extractUsage(c.cfg.AssistantModel, resp, 0)
+		hopUsage := extractUsage(usedModel, resp, 0)
 		totalUsage.PromptTokens += hopUsage.PromptTokens
 		totalUsage.CandidateTokens += hopUsage.CandidateTokens
 		totalUsage.TotalTokens += hopUsage.TotalTokens
@@ -370,6 +384,83 @@ func (c *Client) RunAssistantTurn(
 		result.Reply = "I completed the requested lookups, though the tool sequence reached its maximum step limit. Please refine or continue your request."
 	}
 	return result, totalUsage, nil
+}
+
+func (c *Client) generateContentWithFallback(
+	ctx context.Context,
+	primaryModel string,
+	contents []*genai.Content,
+	genCfg *genai.GenerateContentConfig,
+) (*genai.GenerateContentResponse, string, error) {
+	candidates := candidateModels(primaryModel)
+	var lastErr error
+	for idx, model := range candidates {
+		if ctx.Err() != nil {
+			if lastErr != nil {
+				return nil, "", lastErr
+			}
+			return nil, "", ctx.Err()
+		}
+
+		attemptCtx := ctx
+		var attemptCancel context.CancelFunc
+		if idx < len(candidates)-1 {
+			attemptCtx, attemptCancel = context.WithTimeout(ctx, 15*time.Second)
+		}
+		resp, err := c.sdk.Models.GenerateContent(attemptCtx, model, contents, genCfg)
+		if attemptCancel != nil {
+			attemptCancel()
+		}
+		if err == nil {
+			return resp, model, nil
+		}
+		lastErr = err
+		if !shouldFallbackModel(err) {
+			return nil, "", err
+		}
+	}
+	return nil, "", lastErr
+}
+
+func candidateModels(primary string) []string {
+	out := make([]string, 0, len(fallbackFlashModels)+1)
+	trimmed := strings.TrimSpace(primary)
+	if trimmed != "" {
+		out = append(out, trimmed)
+	}
+	for _, candidate := range fallbackFlashModels {
+		if !slices.Contains(out, candidate) {
+			out = append(out, candidate)
+		}
+	}
+	return out
+}
+
+func isRetryableModelCode(code int) bool {
+	switch code {
+	case http.StatusNotFound, http.StatusTooManyRequests, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+		return true
+	default:
+		return false
+	}
+}
+
+func shouldFallbackModel(err error) bool {
+	if err == nil {
+		return false
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return true
+	}
+	var apiErr genai.APIError
+	if errors.As(err, &apiErr) {
+		return isRetryableModelCode(apiErr.Code)
+	}
+	var apiErrPtr *genai.APIError
+	if errors.As(err, &apiErrPtr) && apiErrPtr != nil {
+		return isRetryableModelCode(apiErrPtr.Code)
+	}
+	return false
 }
 
 func (c *Client) acquireSlot(ctx context.Context) error {

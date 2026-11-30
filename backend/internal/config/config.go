@@ -171,7 +171,7 @@ func Load() (*Config, error) {
 		_ = godotenv.Load()
 	}
 
-	visionModel := getEnvFirst([]string{"GEMINI_MODEL", "GEMINI_VISION_MODEL"}, "gemini-2.5-flash")
+	visionModel := getEnvFirst([]string{"GEMINI_MODEL", "GEMINI_VISION_MODEL"}, "gemini-3.5-flash")
 	assistantModel := getEnvFirst([]string{"GEMINI_ASSISTANT_MODEL", "GEMINI_MODEL"}, visionModel)
 
 	maxUploadBytes := getEnvInt64("MAX_UPLOAD_FILE_SIZE_BYTES", 0)

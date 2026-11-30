@@ -52,8 +52,8 @@ Fill in `backend/.env` and `frontend/.env.local` using the steps below. Never co
 1. Create an API key in [aistudio.google.com/apikey](https://aistudio.google.com/apikey).
 2. Paste into `GEMINI_API_KEY` in `backend/.env`.
 3. Recommended defaults already set in `.env`:
-   - `GEMINI_MODEL=gemini-2.5-flash`
-   - `GEMINI_ASSISTANT_MODEL=gemini-2.5-flash`
+   - `GEMINI_MODEL=gemini-3.5-flash`
+   - `GEMINI_ASSISTANT_MODEL=gemini-3.5-flash`
    - `GEMINI_EMBEDDING_MODEL=gemini-embedding-001`
    - `GEMINI_EMBEDDING_DIMENSIONS=768` *(must match `vector(768)` in Neon schema)*
 4. **Privacy Note:** Review Gemini API data handling terms; enable billing on your Google AI project before processing private user photographs if strict non-training data isolation is required.
