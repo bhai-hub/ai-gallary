@@ -1,7 +1,12 @@
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import type { ApiEnvelope, ApiMeta } from "./types";
 
-const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1").replace(/\/+$/, "");
+const DEFAULT_API_BASE_URL =
+  process.env.NODE_ENV === "production"
+    ? "https://ai-gallary.onrender.com/api/v1"
+    : "http://localhost:8080/api/v1";
+
+const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || DEFAULT_API_BASE_URL).replace(/\/+$/, "");
 
 export class ApiClientError extends Error {
   status: number;

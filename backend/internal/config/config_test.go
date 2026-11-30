@@ -91,6 +91,36 @@ func TestValidateAcceptsCompleteProductionConfig(t *testing.T) {
 	}
 }
 
+func TestLoadUsesDeployedDefaultsOnRender(t *testing.T) {
+	t.Setenv("APP_ENV", "development")
+	t.Setenv("RENDER", "true")
+	t.Setenv("APP_URL", "")
+	t.Setenv("FRONTEND_URL", "")
+	t.Setenv("CORS_ALLOWED_ORIGINS", "")
+	t.Setenv("RENDER_EXTERNAL_URL", "https://ai-gallary.onrender.com")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("expected Render defaults to load cleanly, got error: %v", err)
+	}
+	if cfg.App.AppURL != "https://ai-gallary.onrender.com" {
+		t.Fatalf("expected AppURL https://ai-gallary.onrender.com, got %s", cfg.App.AppURL)
+	}
+	if cfg.App.FrontendURL != "https://ai-gallar.vercel.app" {
+		t.Fatalf("expected FrontendURL https://ai-gallar.vercel.app, got %s", cfg.App.FrontendURL)
+	}
+	foundVercel := false
+	for _, o := range cfg.CORS.AllowedOrigins {
+		if o == "https://ai-gallar.vercel.app" {
+			foundVercel = true
+			break
+		}
+	}
+	if !foundVercel {
+		t.Fatalf("expected CORS allowed origins to contain Vercel origin, got %v", cfg.CORS.AllowedOrigins)
+	}
+}
+
 func TestLoggerRedactsSensitiveAttributesAndConfigSecrets(t *testing.T) {
 	var buf bytes.Buffer
 	logger := NewLogger(AppConfig{

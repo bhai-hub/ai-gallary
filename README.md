@@ -21,6 +21,9 @@
 
 **AI Gallery** is a production-oriented cloud photo management platform inspired by Apple Photos, Google Photos, and Linear. It pairs a responsive **Next.js App Router** web client with a **Golang (Gin)** modular monolith backend designed for strict per-user isolation, direct-to-cloud media transfers, hybrid semantic search, and conversational AI workflows.
 
+- **Live Frontend (Vercel):** [https://ai-gallar.vercel.app/](https://ai-gallar.vercel.app/)
+- **Live Backend API (Render):** [https://ai-gallary.onrender.com](https://ai-gallary.onrender.com) ([`/healthz`](https://ai-gallary.onrender.com/healthz) · [`/openapi.yaml`](https://ai-gallary.onrender.com/openapi.yaml))
+
 ---
 
 ## Features
@@ -180,8 +183,8 @@ npm run build
 
 </details>
 
-- **Backend (Render + Docker):** Configured via [`render.yaml`](./render.yaml) and [`backend/Dockerfile`](./backend/Dockerfile) with `healthCheckPath: /healthz`. On Render's free tier, `WORKER_ENABLED=true` processes jobs while awake and recovers interrupted jobs (`RecoverStaleProcessingJobs`) on wake.
-- **Frontend (Vercel):** Set root directory to `frontend`, add all `NEXT_PUBLIC_*` environment variables, and add your production Vercel domain to Firebase **Authorized Domains** and backend `CORS_ALLOWED_ORIGINS` / `FRONTEND_URL`.
+- **Backend (Render + Docker):** Hosted at [`https://ai-gallary.onrender.com`](https://ai-gallary.onrender.com), configured via [`render.yaml`](./render.yaml) and [`backend/Dockerfile`](./backend/Dockerfile) with `healthCheckPath: /healthz`. On Render's free tier, `WORKER_ENABLED=true` processes jobs while awake and recovers interrupted jobs (`RecoverStaleProcessingJobs`) on wake.
+- **Frontend (Vercel):** Hosted at [`https://ai-gallar.vercel.app/`](https://ai-gallar.vercel.app/). Set root directory to `frontend`, add all `NEXT_PUBLIC_*` environment variables (with `NEXT_PUBLIC_API_URL=https://ai-gallary.onrender.com/api/v1`), and keep `ai-gallar.vercel.app` in Firebase **Authorized Domains** and backend `CORS_ALLOWED_ORIGINS` / `FRONTEND_URL`.
 
 ---
 

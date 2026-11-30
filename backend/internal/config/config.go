@@ -211,8 +211,23 @@ func Load() (*Config, error) {
 		}
 	}
 
-	corsOrigins := splitCSV(getEnvString("CORS_ALLOWED_ORIGINS", "http://localhost:3000"))
-	frontendURL := getEnvString("FRONTEND_URL", "http://localhost:3000")
+	appEnv := strings.ToLower(getEnvString("APP_ENV", EnvDevelopment))
+	onRender := strings.TrimSpace(os.Getenv("RENDER")) != "" || strings.TrimSpace(os.Getenv("RENDER_EXTERNAL_URL")) != ""
+
+	defaultFrontendURL := "http://localhost:3000"
+	if appEnv == EnvProduction || appEnv == EnvStaging || onRender {
+		defaultFrontendURL = "https://ai-gallar.vercel.app"
+	}
+
+	defaultAppURL := "http://localhost:8080"
+	if renderExt := strings.TrimSpace(os.Getenv("RENDER_EXTERNAL_URL")); renderExt != "" {
+		defaultAppURL = renderExt
+	} else if appEnv == EnvProduction {
+		defaultAppURL = "https://ai-gallary.onrender.com"
+	}
+
+	corsOrigins := splitCSV(getEnvString("CORS_ALLOWED_ORIGINS", "http://localhost:3000,https://ai-gallar.vercel.app"))
+	frontendURL := getEnvString("FRONTEND_URL", defaultFrontendURL)
 	if frontendURL != "" && !slices.Contains(corsOrigins, frontendURL) {
 		corsOrigins = append(corsOrigins, frontendURL)
 	}
@@ -220,9 +235,9 @@ func Load() (*Config, error) {
 	cfg := &Config{
 		App: AppConfig{
 			Name:        getEnvString("APP_NAME", "AI Gallery"),
-			Env:         strings.ToLower(getEnvString("APP_ENV", EnvDevelopment)),
+			Env:         appEnv,
 			Version:     getEnvString("APP_VERSION", "1.0.0"),
-			AppURL:      getEnvString("APP_URL", "http://localhost:8080"),
+			AppURL:      getEnvString("APP_URL", defaultAppURL),
 			FrontendURL: frontendURL,
 			LogLevel:    strings.ToLower(getEnvString("LOG_LEVEL", "info")),
 			LogFormat:   strings.ToLower(getEnvString("LOG_FORMAT", "json")),

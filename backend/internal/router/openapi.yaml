@@ -4,6 +4,8 @@ info:
   version: 1.0.0
   description: AI-powered cloud photo management REST API backed by Neon PostgreSQL + pgvector, MongoDB Atlas, Firebase Auth, Cloudinary, and Google Gemini.
 servers:
+  - url: https://ai-gallary.onrender.com
+    description: Production Server (Render)
   - url: http://localhost:8080
     description: Local Development Server
 components:

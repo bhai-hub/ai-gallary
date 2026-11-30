@@ -44,11 +44,11 @@ services:
       - key: GEMINI_EMBEDDING_DIMENSIONS
         value: "768"
       - key: CORS_ALLOWED_ORIGINS
-        sync: false
+        value: https://ai-gallar.vercel.app,http://localhost:3000
       - key: FRONTEND_URL
-        sync: false
+        value: https://ai-gallar.vercel.app
       - key: APP_URL
-        sync: false
+        value: https://ai-gallary.onrender.com
       - key: SHARE_TOKEN_SECRET
         generateValue: true
 
