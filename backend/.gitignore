@@ -1,0 +1,23 @@
+# Binaries & build artifacts
+/bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.out
+
+# Environment & credentials (never commit secrets)
+.env
+.env.*
+!.env.example
+*serviceAccountKey*.json
+*firebase-adminsdk*.json
+
+# IDE / OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

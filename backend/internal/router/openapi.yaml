@@ -1,0 +1,201 @@
+openapi: 3.0.3
+info:
+  title: AI Gallery REST API
+  version: 1.0.0
+  description: AI-powered cloud photo management REST API backed by Neon PostgreSQL + pgvector, MongoDB Atlas, Firebase Auth, Cloudinary, and Google Gemini.
+servers:
+  - url: http://localhost:8080
+    description: Local Development Server
+components:
+  securitySchemes:
+    FirebaseBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Firebase Authentication ID Token
+paths:
+  /healthz:
+    get:
+      summary: Liveness health check
+      responses:
+        "200":
+          description: Service alive
+  /readyz:
+    get:
+      summary: Dependency readiness check (Neon PostgreSQL & MongoDB Atlas)
+      responses:
+        "200":
+          description: All dependencies ready
+        "503":
+          description: One or more dependencies degraded
+  /api/v1/auth/session:
+    post:
+      summary: Sync Firebase ID token and return profile, settings, and storage quota
+      security: [{ FirebaseBearer: [] }]
+      responses:
+        "200": { description: Authenticated user session }
+  /api/v1/users/me:
+    get:
+      summary: Get current user session profile
+      security: [{ FirebaseBearer: [] }]
+      responses:
+        "200": { description: User profile }
+    patch:
+      summary: Update profile display name or avatar URL
+      security: [{ FirebaseBearer: [] }]
+      responses:
+        "200": { description: Updated profile }
+    delete:
+      summary: Permanently delete user account and cloud assets
+      security: [{ FirebaseBearer: [] }]
+      responses:
+        "200": { description: Account deleted }
+  /api/v1/users/me/onboarding:
+    post:
+      summary: Complete onboarding and record AI/biometric consent
+      security: [{ FirebaseBearer: [] }]
+      responses:
+        "200": { description: Onboarding completed }
+  /api/v1/users/me/settings:
+    get:
+      summary: Get privacy, AI consent, and gallery settings
+      security: [{ FirebaseBearer: [] }]
+      responses:
+        "200": { description: Settings }
+    patch:
+      summary: Update settings (automatically erases biometrics when consent revoked)
+      security: [{ FirebaseBearer: [] }]
+      responses:
+        "200": { description: Updated settings }
+  /api/v1/users/me/export:
+    post:
+      summary: Export user library metadata and settings
+      security: [{ FirebaseBearer: [] }]
+      responses:
+        "200": { description: Portable JSON export }
+  /api/v1/photos/upload-signature:
+    post:
+      summary: Reserve quota and generate signed direct-to-Cloudinary upload parameters
+      security: [{ FirebaseBearer: [] }]
+      responses:
+        "200": { description: Signed upload parameters }
+  /api/v1/photos/uploads/complete:
+    post:
+      summary: Verify Cloudinary upload signature and persist uploaded asset metadata
+      security: [{ FirebaseBearer: [] }]
+      responses:
+        "201": { description: Photo created and queued for AI analysis }
+  /api/v1/webhooks/cloudinary:
+    post:
+      summary: Receive HMAC-signed Cloudinary upload webhook notifications
+      responses:
+        "200": { description: Webhook processed idempotently }
+  /api/v1/photos:
+    get:
+      summary: Cursor-paginated gallery listing with category, favorite, flag, and date filters
+      security: [{ FirebaseBearer: [] }]
+      responses:
+        "200": { description: Paginated photos }
+  /api/v1/photos/{id}:
+    get:
+      summary: Get photo details, signed delivery URLs, EXIF, tags, albums, and AI analysis
+      security: [{ FirebaseBearer: [] }]
+      responses:
+        "200": { description: Photo details }
+    patch:
+      summary: Update user-editable photo metadata
+      security: [{ FirebaseBearer: [] }]
+      responses:
+        "200": { description: Updated photo }
+    delete:
+      summary: Soft delete to Trash or permanent delete with ?permanent=true
+      security: [{ FirebaseBearer: [] }]
+      responses:
+        "200": { description: Photo deleted }
+  /api/v1/photos/{id}/edit/preview:
+    post:
+      summary: Generate signed non-destructive Cloudinary edit preview URL
+      security: [{ FirebaseBearer: [] }]
+      responses:
+        "200": { description: Preview URL }
+  /api/v1/photos/{id}/edit:
+    put:
+      summary: Save non-destructive Cloudinary edit transformation
+      security: [{ FirebaseBearer: [] }]
+      responses:
+        "200": { description: Updated photo with edited URLs }
+  /api/v1/photos/duplicates:
+    get:
+      summary: List exact SHA-256 and perceptual dHash duplicate clusters
+      security: [{ FirebaseBearer: [] }]
+      responses:
+        "200": { description: Duplicate clusters and estimated savings }
+  /api/v1/albums:
+    get:
+      summary: List albums
+      security: [{ FirebaseBearer: [] }]
+      responses:
+        "200": { description: Albums list }
+    post:
+      summary: Create album
+      security: [{ FirebaseBearer: [] }]
+      responses:
+        "201": { description: Created album }
+  /api/v1/albums/suggestions:
+    get:
+      summary: Get smart album suggestions
+      security: [{ FirebaseBearer: [] }]
+      responses:
+        "200": { description: Suggested smart albums }
+  /api/v1/search:
+    post:
+      summary: Hybrid pgvector + full-text + filter search
+      security: [{ FirebaseBearer: [] }]
+      responses:
+        "200": { description: Ranked search hits }
+  /api/v1/ai/chat:
+    post:
+      summary: Conversational Gemini assistant with function calling
+      security: [{ FirebaseBearer: [] }]
+      responses:
+        "200": { description: Assistant reply and tool traces }
+  /api/v1/ai/chat/confirm:
+    post:
+      summary: Confirm or cancel a destructive or public-sharing assistant action
+      security: [{ FirebaseBearer: [] }]
+      responses:
+        "200": { description: Confirmation result }
+  /api/v1/shares:
+    get:
+      summary: List user share links
+      security: [{ FirebaseBearer: [] }]
+      responses:
+        "200": { description: Share links }
+    post:
+      summary: Create secure share link (public/private, password, expiry)
+      security: [{ FirebaseBearer: [] }]
+      responses:
+        "201": { description: Created share link and token }
+  /api/v1/public/shares/{token}:
+    get:
+      summary: Public share gallery access
+      responses:
+        "200": { description: Shared photos or password prompt }
+  /api/v1/storage/usage:
+    get:
+      summary: Detailed storage quota, largest files, and category breakdown
+      security: [{ FirebaseBearer: [] }]
+      responses:
+        "200": { description: Storage report }
+  /api/v1/trash:
+    get:
+      summary: List trashed photographs
+      security: [{ FirebaseBearer: [] }]
+      responses:
+        "200": { description: Trashed photos }
+  /api/v1/people:
+    get:
+      summary: List facial groups (requires consent & dedicated face provider)
+      security: [{ FirebaseBearer: [] }]
+      responses:
+        "200": { description: People clusters }

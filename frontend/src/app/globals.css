@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --surface-muted: #f4f4f6;
+  --border: #e4e4e7;
+  --text: #111113;
+  --text-muted: #6b6b76;
+  --accent: #5b5bd6;
+  --accent-hover: #4c4cc4;
+  --accent-soft: #eef0ff;
+  --danger: #dc2626;
+}
+
+.dark {
+  --bg: #0a0a0c;
+  --surface: #121216;
+  --surface-muted: #1b1b21;
+  --border: #26262e;
+  --text: #f4f4f6;
+  --text-muted: #9898a6;
+  --accent: #7c7cf5;
+  --accent-hover: #8f8ff8;
+  --accent-soft: #1e1e36;
+  --danger: #ef4444;
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  border-color: var(--border);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text-muted) 30%, transparent);
+  border-radius: 9999px;
+}

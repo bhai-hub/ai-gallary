@@ -1,0 +1,13 @@
+bin/
+*.exe
+*.out
+*.test
+.env
+.env.*
+!.env.example
+*serviceAccountKey*.json
+*firebase-adminsdk*.json
+.git
+.vscode
+.idea
+node_modules
